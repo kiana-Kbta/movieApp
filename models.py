@@ -17,8 +17,8 @@ class User(Base):
     name = Column(String,index=True,nullable=False)
     role = Column(String,index=True,nullable=False,default="user")
     hashedPassword = Column(String,nullable=False)
-    email = Column(String,index=True,nullable=False)
-    watch_statuses=relationship("WatchStatus",back_populates="user")
+    email = Column(String,index=True,nullable=False,unique=True)
+    watch_statuses=relationship("WatchStatus",back_populates="user",cascade="all, delete-orphan")
     isActive = Column(Boolean,default=True)
 
 class WatchStatus(Base):

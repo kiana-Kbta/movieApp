@@ -10,7 +10,7 @@ from database import SessionLocal,engine, get_db
 from sqlalchemy.orm import Session
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
 from passlib.context import CryptContext
 import jwt
 from config import SECRET_KEY
@@ -33,7 +33,7 @@ class Token(BaseModel):
     token_type: str
 
 class TokenData(BaseModel):
-    email: Optional[str] = None
+    id: Optional[int] = None
 
 #security functions
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -57,15 +57,15 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
 def verify_token(token: str) -> TokenData:
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        email: str = payload.get("sub")
-        if email is None:
+        user_id: str = payload.get("sub")
+        if user_id is None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Could not validate credentials",
                 headers={"WWW-Authenticate": "Bearer"}
             )
-        return TokenData(email=email)
-    except jwt.PyJWTError:
+        return TokenData(id=user_id)
+    except (jwt.PyJWTError, ValidationError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
@@ -76,7 +76,7 @@ def verify_token(token: str) -> TokenData:
 # Auth Dependencies
 def get_current_user(token: str = Depends(oauth2_scheme),db:Session=Depends(get_db)):
     token_data = verify_token(token)
-    user = db.query(models.User).filter(models.User.email == token_data.email).first()
+    user = db.query(models.User).filter(models.User.id == token_data.id).first()
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -116,7 +116,9 @@ class UserLogin(BaseModel):
     email: str
     password: str
 
-
+class UserUpdate(BaseModel):
+    name: Optional[str] = None
+    email: Optional[str] = None
 
 
 class SeriesBase(BaseModel):
@@ -256,6 +258,31 @@ def login_user(form_data:OAuth2PasswordRequestForm=Depends(), db: Session=Depend
         raise HTTPException(status_code=400, detail="Incorrect username or password")
     access_token_expires=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token=create_access_token(
-        data={"sub": user.email}, expires_delta=access_token_expires
+        data={"sub": str(user.id)}, expires_delta=access_token_expires
     )
     return {"access_token": access_token, "token_type": "bearer"}
+
+@app.patch("/profile",response_model=UserResponse)
+def change_profile(changed_user:UserUpdate,current_user: models.User = Depends(get_current_active_user),db: Session=Depends(get_db)):
+    if changed_user.email is not None:
+        existing = db.query(models.User).filter(
+            models.User.email == changed_user.email,
+            models.User.id != current_user.id,
+        ).first()
+        if existing is not None:
+            raise HTTPException(status_code=400, detail="Email already registered")
+    updates = changed_user.model_dump(exclude_unset=True,exclude_none=True)
+    for key, value in updates.items():
+        setattr(current_user, key, value)
+    db.add(current_user)
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+
+@app.delete("/profile")
+def delete_user(current_user: models.User = Depends(get_current_active_user),db: Session=Depends(get_db)):
+    db.delete(current_user)
+    db.commit()
+    return {"message":"user deleted"}
+
