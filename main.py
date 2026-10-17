@@ -1,0 +1,261 @@
+import os
+from datetime import datetime,timedelta
+from os import name
+from typing import List, Annotated, Optional
+
+from starlette import status
+
+import models
+from database import SessionLocal,engine, get_db
+from sqlalchemy.orm import Session
+from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from pydantic import BaseModel, ConfigDict
+from passlib.context import CryptContext
+import jwt
+from config import SECRET_KEY
+
+
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 60
+
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
+
+
+
+app = FastAPI()
+models.Base.metadata.create_all(bind=engine)
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
+class TokenData(BaseModel):
+    email: Optional[str] = None
+
+#security functions
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    return pwd_context.verify(plain_password, hashed_password)
+
+def get_password_hash(password: str) -> str:
+    return pwd_context.hash(password)
+
+def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
+    to_encode = data.copy()
+    if expires_delta:
+        expire = datetime.utcnow() + expires_delta
+    else:
+        expire = datetime.utcnow() + timedelta(minutes=15)
+
+    to_encode.update({"exp": expire})
+    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    return encoded_jwt
+
+
+def verify_token(token: str) -> TokenData:
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        email: str = payload.get("sub")
+        if email is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Could not validate credentials",
+                headers={"WWW-Authenticate": "Bearer"}
+            )
+        return TokenData(email=email)
+    except jwt.PyJWTError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
+
+
+# Auth Dependencies
+def get_current_user(token: str = Depends(oauth2_scheme),db:Session=Depends(get_db)):
+    token_data = verify_token(token)
+    user = db.query(models.User).filter(models.User.email == token_data.email).first()
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
+    return user
+
+def get_current_active_user(current_user: models.User = Depends(get_current_user)):
+    if not current_user.isActive:
+        raise HTTPException(
+            status_code=404,
+            detail="inactive user"
+        )
+    return current_user
+
+
+
+#pydantic classes
+class UserCreate(BaseModel):
+    name: str
+    password: str
+    email: str
+
+
+class UserResponse(BaseModel):
+    id: int
+    name: str
+    email: str
+    role: str
+    isActive: bool
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class UserLogin(BaseModel):
+    email: str
+    password: str
+
+
+
+
+class SeriesBase(BaseModel):
+    title: str
+    score: float
+    finished: bool
+    lastSeasonWatched: int
+    lastEpisodeWatched: int
+    comment: str
+
+db_dependency= Annotated[Session,Depends(get_db)]
+
+
+
+
+@app.get("/")
+async def root():
+    return {"message": "Hello World"}
+
+
+@app.get("/users/{user_id}",response_model=UserResponse)
+def get_user(user_id: int,current_user: models.User = Depends(get_current_active_user), db: Session=Depends(get_db)):
+    user=db.query(models.User).filter(models.User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return user
+
+
+
+
+@app.get("/watchlist")
+def get_watchlist(user: models.User = Depends(get_current_active_user)):
+
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    return user.watch_statuses
+
+@app.get("/profile",response_model=UserResponse)
+def get_profile(current_user: models.User = Depends(get_current_active_user)):
+    return current_user
+
+@app.get("/verify_token")
+def verify_token_endpoint(current_user: models.User = Depends(get_current_active_user)):
+    return {
+        "valid":True,
+        "user":{
+            "id":current_user.id,
+            "email":current_user.email,
+            "name": current_user.name,
+            "role":current_user.role
+        }
+    }
+
+
+@app.post("/series")
+def create_series(series: SeriesBase, db: db_dependency,db_user: models.User = Depends(get_current_active_user)):
+    db_series = models.Series(seriesName=series.title)
+
+    #add user to database if it does not exist
+    existing_user = db.query(models.User).filter(models.User.email == db_user.email).first()
+    if not existing_user:
+        db.add(db_user)
+        db.commit()
+        db.refresh(db_user)
+    else:
+        db_user=existing_user
+
+    #add show to database if it does not exist
+    existing_show = db.query(models.Series).filter(models.Series.seriesName == series.title).first()
+    if existing_show is None:
+        db.add(db_series)
+        db.commit()
+        db.refresh(db_series)
+    else:
+        db_series=existing_show
+
+
+    db_WatchStatus=models.WatchStatus(user_id=db_user.id,seriesId=db_series.id,seriesComment=series.comment,
+                                      seriesScore=float(series.score),finished=series.finished,
+                                      lastSeason=series.lastSeasonWatched,lastEpisode=series.lastEpisodeWatched,)
+
+
+    existing_watchStatus=db.query(models.WatchStatus).filter(
+        models.WatchStatus.user_id == db_user.id,
+        models.WatchStatus.seriesId == db_series.id
+    ).first()
+    if existing_watchStatus:
+        # It exists! So we simply UPDATE the fields they sent us.
+        existing_watchStatus.seriesScore = series.score
+        existing_watchStatus.lastEpisode = series.lastEpisodeWatched
+        existing_watchStatus.lastSeason = series.lastSeasonWatched
+        existing_watchStatus.finished = series.finished
+        existing_watchStatus.seriesComment = series.comment
+
+        db.commit()  # Save the updates
+        db.refresh(existing_watchStatus)
+
+    else:
+        # It's a new show for them! Let's CREATE a new Watch Status.
+        db.add(db_WatchStatus)
+        db.commit()
+        db.refresh(db_WatchStatus)
+
+    return existing_watchStatus if existing_watchStatus else db_WatchStatus
+
+
+
+@app.post("/register",response_model=UserResponse)
+def create_user(user: UserCreate, db: db_dependency):
+    if db.query(models.User).filter(models.User.email == user.email).first():
+        raise HTTPException(status_code=400, detail="Email already registered")
+
+    #create new user
+    hashed_password=get_password_hash(user.password)
+    db_user=models.User(
+        email=user.email,
+        hashedPassword=hashed_password,
+        name=user.name,
+
+    )
+    db.add(db_user)
+    db.commit()
+    db.refresh(db_user)
+    return db_user
+
+@app.post("/login",response_model=Token)
+def login_user(form_data:OAuth2PasswordRequestForm=Depends(), db: Session=Depends(get_db)):
+    user = db.query(models.User).filter(models.User.email == form_data.username).first()
+    if not user:
+        raise HTTPException(status_code=400, detail="Incorrect username or password")
+    if not user.isActive:
+        raise HTTPException(status_code=400, detail="Incorrect username or password")
+    hashed_password=get_password_hash(form_data.password)
+    if not verify_password(form_data.password, user.hashedPassword):
+        raise HTTPException(status_code=400, detail="Incorrect username or password")
+    access_token_expires=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token=create_access_token(
+        data={"sub": user.email}, expires_delta=access_token_expires
+    )
+    return {"access_token": access_token, "token_type": "bearer"}

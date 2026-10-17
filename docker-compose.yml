@@ -1,0 +1,24 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: watch_companion_db
+    environment:
+      POSTGRES_USER: change-me
+      POSTGRES_PASSWORD: change-me
+      POSTGRES_DB: watch_companion
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: watch_companion_db_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: you@example.com
+      PGADMIN_DEFAULT_PASSWORD: change-me
+    ports:
+      - "15432:80"
+
+volumes:
+  pgdata:
+  postgres_data:
