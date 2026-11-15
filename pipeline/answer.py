@@ -1,19 +1,31 @@
 from pipeline.retrieval import search_show
 import ollama
+import re
 
-def build_prompt(question, results):
+SYSTEM_PROMPT = """You answer questions about TV shows using ONLY the episode summaries given by the user.                                        
+Rules:                                                                                                                                            
+- Only state facts that are written in the summaries. Do not use outside knowledge.                                                               
+- Do not guess who did something. If the summaries don't clearly say who did it, say so.                                                          
+- Cite each episode you used once, like (Season 1, Episode 10).                                                                                   
+- If the summaries don't contain the answer, reply exactly: "I don't know."                                                                       
+"""
+
+
+def build_prompt(query, results):
+    episodes = {}
+    for res in results:
+        key = (res['season'], res['episode'])
+        if key not in episodes:
+            episodes[key] = []
+        for sentence in re.split(r'(?<=[.!?])\s+', res['text']):
+            if sentence not in episodes[key]:
+                episodes[key].append(sentence)
     context = ""
-    for result in results:
-        context += f"[Season {result['season']}, Episode {result['episode']}]\n{result['text']}\n\n"
+    for (season, episode), sentences in episodes.items():
+        context += f"[Season {season}, Episode {episode}]\n"
+        context += " ".join(sentences) + "\n\n"
 
-    instruction_prompt = f'''You are a helpful chatbot that answers questions about TV shows.                                                     
-        Use only the following episode summaries to answer the question.                                                                                  
-        Say which episode(s) your answer comes from.                                                                                                      
-        If the summaries don't contain the answer, say "I don't know."                                                                                    
-
-        {context}Question: {question}                                                                                                                     
-        '''
-    return instruction_prompt
+    return f"Episode summaries:\n\n{context}Question: {query}"
 
 def get_sources(chunks):
     sources = []
@@ -24,24 +36,24 @@ def get_sources(chunks):
     return sources
 
 def generate_answer(prompt):
-    response = ollama.chat(model="llama3.2", messages=[{"role": "user", "content": prompt}])
+    response = ollama.chat(model="llama3.2", messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": prompt},],options={"temperature": 0})
 
     return response["message"]["content"]
 
-def ask(show, question):
-    chunks = search_show(show, question)
+def ask(show, query):
+    chunks = search_show(show, query)
     if not chunks:
         return {
             "answer": "Nothing found. Make sure you entered the correct name of the show.",
             "sources": [],
         }
 
-    prompt = build_prompt(question, chunks)
+    prompt = build_prompt(query, chunks)
     answer = generate_answer(prompt)
     return {"answer": answer, "sources": get_sources(chunks)}
 
 if __name__ == "__main__":
-    question = "What is Klaus's favorite color?"
+    question = "Who destroyed the moon?"
     result = ask("the umbrella academy", question)
     print(result["answer"])
     print("Sources:", result["sources"])

@@ -2,6 +2,7 @@ import os
 from datetime import datetime,timedelta
 from os import name
 from typing import List, Annotated, Optional
+from pipeline.answer import ask
 
 from starlette import status
 
@@ -129,10 +130,22 @@ class SeriesBase(BaseModel):
     lastEpisodeWatched: int
     comment: str
 
+#pydantic classes related to /ask endpoint
+class AskRequest(BaseModel):
+    show: str
+    question: str
+
+
+class Source(BaseModel):
+    season: int | str
+    episode: int
+
+
+class AskResponse(BaseModel):
+    answer: str
+    sources: list[Source]
+
 db_dependency= Annotated[Session,Depends(get_db)]
-
-
-
 
 @app.get("/")
 async def root():
@@ -178,15 +191,6 @@ def verify_token_endpoint(current_user: models.User = Depends(get_current_active
 @app.post("/series")
 def create_series(series: SeriesBase, db: db_dependency,db_user: models.User = Depends(get_current_active_user)):
     db_series = models.Series(seriesName=series.title)
-
-    #add user to database if it does not exist
-    existing_user = db.query(models.User).filter(models.User.email == db_user.email).first()
-    if not existing_user:
-        db.add(db_user)
-        db.commit()
-        db.refresh(db_user)
-    else:
-        db_user=existing_user
 
     #add show to database if it does not exist
     existing_show = db.query(models.Series).filter(models.Series.seriesName == series.title).first()
@@ -286,3 +290,10 @@ def delete_user(current_user: models.User = Depends(get_current_active_user),db:
     db.commit()
     return {"message":"user deleted"}
 
+
+@app.post("/ask", response_model=AskResponse)
+def ask_question(question_form:AskRequest, current_user: models.User = Depends(get_current_active_user)):
+    question = question_form.question
+    show=question_form.show
+    result=ask(show,question)
+    return result
