@@ -50,6 +50,9 @@ def ask(show, query):
 
     prompt = build_prompt(query, chunks)
     answer = generate_answer(prompt)
+    if answer.lower().startswith("i don't know"):
+        return {"answer": answer, "sources": []}
+
     return {"answer": answer, "sources": get_sources(chunks)}
 
 if __name__ == "__main__":
