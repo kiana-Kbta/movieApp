@@ -9,7 +9,7 @@ Rules:
 - Cite each episode you used once, like (Season 1, Episode 10).                                                                                   
 - If the summaries don't contain the answer, reply exactly: "I don't know."                                                                       
 """
-
+MODEL = "llama3.2"
 
 def build_prompt(query, results):
     episodes = {}
@@ -36,7 +36,7 @@ def get_sources(chunks):
     return sources
 
 def generate_answer(prompt):
-    response = ollama.chat(model="llama3.2", messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": prompt},],options={"temperature": 0})
+    response = ollama.chat(model=MODEL, messages=[{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": prompt},],options={"temperature": 0})
 
     return response["message"]["content"]
 
