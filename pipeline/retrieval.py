@@ -3,7 +3,10 @@ import numpy as np
 import re
 import chromadb
 from pipeline.wiki_search import get_show_content
+from rank_bm25 import BM25Okapi
 
+# One BM25 index per show, built the first time that show is searched.
+bm25_cache = {}
 
 model = SentenceTransformer("all-MiniLM-L6-v2")
 tokenizer = model.tokenizer
@@ -80,8 +83,32 @@ def ingest_show(show):
     store_chunks(records, embeddings)
     return True
 
+#functions related to bm_25
+def tokenize(text):
+    return re.findall(r"\w+", text.lower())
 
-def search_show(show, question, k=3):
+def get_bm25(show):
+    if show not in bm25_cache:
+        data = collection.get(where={"show": show}, include=["documents", "metadatas"])
+        bm25 = BM25Okapi([tokenize(doc) for doc in data["documents"]])
+        bm25_cache[show] = (bm25, data)
+    return bm25_cache[show]
+
+
+def keyword_search(show, question, n):
+    bm25, data = get_bm25(show)
+    scores = bm25.get_scores(tokenize(question))
+    best = np.argsort(scores)[::-1][:n]
+    return [data["ids"][i] for i in best]
+
+def reciprocal_rank_fusion(rankings, c=60):
+    fused = {}
+    for ranking in rankings:
+        for rank, chunk_id in enumerate(ranking, start=1):
+            fused[chunk_id] = fused.get(chunk_id, 0) + 1 / (c + rank)
+    return sorted(fused, key=fused.get, reverse=True)
+
+def search_show(show, question, k=3, candidates=10):
     show = show.strip().lower()
 
     if not show_exists(show) and not ingest_show(show):
@@ -93,10 +120,18 @@ def search_show(show, question, k=3):
         n_results=k,
         where={"show": show},
     )
+    vector_ids = results["ids"][0]
 
-    return [
-        {**metadata, "text": text, "distance": distance}
-        for text, metadata, distance in zip(
-            results["documents"][0], results["metadatas"][0], results["distances"][0]
-        )
-    ]
+    # BM25
+    keyword_ids = keyword_search(show, question, candidates)
+
+    # merge the two rankings and keep the top k
+    top_ids = reciprocal_rank_fusion([vector_ids, keyword_ids])[:k]
+
+    _, data = get_bm25(show)
+    by_id = {
+        chunk_id: (doc, meta)
+        for chunk_id, doc, meta in zip(data["ids"], data["documents"], data["metadatas"])
+    }
+    return [{**by_id[i][1], "text": by_id[i][0]} for i in top_ids]
+
