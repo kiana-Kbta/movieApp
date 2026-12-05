@@ -11,6 +11,7 @@ from database import SessionLocal,engine, get_db
 from sqlalchemy.orm import Session
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, ValidationError
 from passlib.context import CryptContext
 import jwt
@@ -26,6 +27,12 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 
 
 app = FastAPI()
+app.add_middleware(
+      CORSMiddleware,
+      allow_origins=["http://localhost:5173"],
+      allow_methods=["*"],
+      allow_headers=["*"],
+  )
 models.Base.metadata.create_all(bind=engine)
 
 
