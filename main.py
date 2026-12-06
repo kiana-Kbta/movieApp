@@ -137,6 +137,15 @@ class SeriesBase(BaseModel):
     lastEpisodeWatched: int
     comment: str
 
+
+class WatchlistItem(BaseModel):
+    seriesId: int
+    seriesName: str
+    finished: bool
+    lastSeason: int | None
+    lastEpisode: int | None
+    seriesScore: float | None
+    seriesComment: str | None
 #pydantic classes related to /ask endpoint
 class AskRequest(BaseModel):
     show: str
@@ -167,16 +176,22 @@ def get_user(user_id: int,current_user: models.User = Depends(get_current_active
     return user
 
 
-
-
-@app.get("/watchlist")
+@app.get("/watchlist", response_model=list[WatchlistItem])
 def get_watchlist(user: models.User = Depends(get_current_active_user)):
+    return [
+        WatchlistItem(
+            seriesId=status.seriesId,
+            seriesName=status.series.seriesName,
+            finished=status.finished,
+            lastSeason=status.lastSeason,
+            lastEpisode=status.lastEpisode,
+            seriesScore=status.seriesScore,
+            seriesComment=status.seriesComment,
+        )
+        for status in user.watch_statuses
+    ]
 
 
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-
-    return user.watch_statuses
 
 @app.get("/profile",response_model=UserResponse)
 def get_profile(current_user: models.User = Depends(get_current_active_user)):
