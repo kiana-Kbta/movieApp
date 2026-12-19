@@ -29,7 +29,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 app = FastAPI()
 app.add_middleware(
       CORSMiddleware,
-      allow_origins=["http://localhost:5173"],
+      allow_origins=["http://localhost:3000"],
       allow_methods=["*"],
       allow_headers=["*"],
   )
@@ -168,12 +168,7 @@ async def root():
     return {"message": "Hello World"}
 
 
-@app.get("/users/{user_id}",response_model=UserResponse)
-def get_user(user_id: int,current_user: models.User = Depends(get_current_active_user), db: Session=Depends(get_db)):
-    user=db.query(models.User).filter(models.User.id == user_id).first()
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-    return user
+
 
 
 @app.get("/watchlist", response_model=list[WatchlistItem])
