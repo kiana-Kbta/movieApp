@@ -6,6 +6,7 @@ class Series(Base):
     __tablename__ = "series"
     id = Column(Integer, primary_key=True)
     seriesName = Column(String,index=True,nullable=False)
+    imageUrl = Column(String,nullable=True)
 
     watch_statuses=relationship("WatchStatus",back_populates="series")
 

@@ -46,15 +46,30 @@ function AddShowForm({ token, onAdded }: Props) {
   return (
     <div>
       <h2>Add a show</h2>
-      <input placeholder="title" value={title} onChange={(e) => setTitle(e.target.value)} />
-      <input type="number" placeholder="score" value={score} onChange={(e) => setScore(Number(e.target.value))} />
+      <label>
+        Title
+        <input value={title} onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      <label>
+        Score
+        <input type="number" min={0} max={10} value={score} onChange={(e) => setScore(Math.min(10, Math.max(0, Number(e.target.value))))} />
+      </label>
       <label>
         <input type="checkbox" checked={finished} onChange={(e) => setFinished(e.target.checked)} />
         Finished
       </label>
-      <input type="number" placeholder="season" value={season} onChange={(e) => setSeason(Number(e.target.value))} />
-      <input type="number" placeholder="episode" value={episode} onChange={(e) => setEpisode(Number(e.target.value))} />
-      <input placeholder="comment" value={comment} onChange={(e) => setComment(e.target.value)} />
+      <label>
+        Last season watched
+        <input type="number" value={season} onChange={(e) => setSeason(Number(e.target.value))} />
+      </label>
+      <label>
+        Last episode watched
+        <input type="number" value={episode} onChange={(e) => setEpisode(Number(e.target.value))} />
+      </label>
+      <label>
+        Comment
+        <input value={comment} onChange={(e) => setComment(e.target.value)} />
+      </label>
       <button onClick={handleAdd}>Add</button>
     </div>
   );

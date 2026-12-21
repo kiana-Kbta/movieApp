@@ -1,0 +1,70 @@
+import { useState } from "react";
+import { type WatchlistItem } from "./Watchlist";
+
+type Props = {
+  show: WatchlistItem;
+  token: string;
+  onSaved: () => void;
+};
+
+function EditShowForm({ show, token, onSaved }: Props) {
+  const [score, setScore] = useState(show.seriesScore ?? 0);
+  const [finished, setFinished] = useState(show.finished);
+  const [season, setSeason] = useState(show.lastSeason ?? 1);
+  const [episode, setEpisode] = useState(show.lastEpisode ?? 1);
+  const [comment, setComment] = useState(show.seriesComment ?? "");
+
+  async function handleSave() {
+    const res = await fetch("http://localhost:8000/series", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        title: show.seriesName,
+        score,
+        finished,
+        lastSeasonWatched: season,
+        lastEpisodeWatched: episode,
+        comment,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alert(JSON.stringify(data.detail));
+      return;
+    }
+    alert("Saved");
+    onSaved();
+  }
+
+  return (
+    <div>
+      <h2>{show.seriesName}</h2>
+      <label>
+        Score
+        <input type="number" min={0} max={10} value={score} onChange={(e) => setScore(Math.min(10, Math.max(0, Number(e.target.value))))} />
+      </label>
+      <label>
+        Last season watched
+        <input type="number" value={season} onChange={(e) => setSeason(Number(e.target.value))} />
+      </label>
+      <label>
+        Last episode watched
+        <input type="number" value={episode} onChange={(e) => setEpisode(Number(e.target.value))} />
+      </label>
+      <label>
+        <input type="checkbox" checked={finished} onChange={(e) => setFinished(e.target.checked)} />
+        Finished
+      </label>
+      <label>
+        Comment
+        <input value={comment} onChange={(e) => setComment(e.target.value)} />
+      </label>
+      <button onClick={handleSave}>Save</button>
+    </div>
+  );
+}
+
+export default EditShowForm;

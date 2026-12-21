@@ -3,6 +3,7 @@ from datetime import datetime,timedelta
 from os import name
 from typing import List, Annotated, Optional
 from pipeline.answer import ask
+from pipeline.posters import get_poster_url
 
 from starlette import status
 
@@ -12,7 +13,7 @@ from sqlalchemy.orm import Session
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from passlib.context import CryptContext
 import jwt
 from config import SECRET_KEY
@@ -131,7 +132,7 @@ class UserUpdate(BaseModel):
 
 class SeriesBase(BaseModel):
     title: str
-    score: float
+    score: float = Field(ge=0, le=10)
     finished: bool
     lastSeasonWatched: int
     lastEpisodeWatched: int
@@ -141,6 +142,7 @@ class SeriesBase(BaseModel):
 class WatchlistItem(BaseModel):
     seriesId: int
     seriesName: str
+    imageUrl: str | None
     finished: bool
     lastSeason: int | None
     lastEpisode: int | None
@@ -177,6 +179,7 @@ def get_watchlist(user: models.User = Depends(get_current_active_user)):
         WatchlistItem(
             seriesId=status.seriesId,
             seriesName=status.series.seriesName,
+            imageUrl=status.series.imageUrl,
             finished=status.finished,
             lastSeason=status.lastSeason,
             lastEpisode=status.lastEpisode,
@@ -207,11 +210,13 @@ def verify_token_endpoint(current_user: models.User = Depends(get_current_active
 
 @app.post("/series")
 def create_series(series: SeriesBase, db: db_dependency,db_user: models.User = Depends(get_current_active_user)):
-    db_series = models.Series(seriesName=series.title)
-
     #add show to database if it does not exist
     existing_show = db.query(models.Series).filter(models.Series.seriesName == series.title).first()
     if existing_show is None:
+        db_series = models.Series(
+            seriesName=series.title,
+            imageUrl=get_poster_url(series.title),
+        )
         db.add(db_series)
         db.commit()
         db.refresh(db_series)

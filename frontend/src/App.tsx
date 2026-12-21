@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
+import { Link, Route, Routes } from "react-router";
 import LoginForm from "./components/LoginForm";
 import AddShowForm from "./components/AddShowForm";
-import Watchlist from "./components/Watchlist";
+import Profile from "./components/Profile";
+import ShowPage from "./components/ShowPage";
+import Watchlist, { type WatchlistItem } from "./components/Watchlist";
 
 function App() {
-  const [shows, setShows] = useState<string[]>([]);
+  const [shows, setShows] = useState<WatchlistItem[]>([]);
   const [token, setToken] = useState(localStorage.getItem("token") ?? "");
     function handleLogin(newToken: string) {
         localStorage.setItem("token", newToken);
@@ -28,21 +31,40 @@ async function handleLoadWatchlist() {
           alert(data.detail);
           return;
         }
-        setShows(data.map((item: { seriesName: string }) => item.seriesName));
+        setShows(data);
     }
     useEffect(() => {
         if (token) {
             handleLoadWatchlist();
         }
     }, [token]);
+    if (!token) {
+        return (
+            <div className="container">
+                <h1>Watch Companion</h1>
+                <LoginForm onLogin={handleLogin} />
+            </div>
+        );
+    }
   return (
-    <div>
-      <h1>Watch Companion</h1>
-        <LoginForm onLogin={handleLogin} />
-        <p>{token ? "Logged in ✅" : "Not logged in"}</p>
-        {token && <button onClick={handleLogout}>Logout</button>}
-        <AddShowForm token={token} onAdded={handleLoadWatchlist} />
-        <Watchlist shows={shows} onLoad={handleLoadWatchlist} />
+    <div className="container">
+        <nav>
+          <ul>
+            <li><strong>Watch Companion</strong></li>
+          </ul>
+          <ul>
+            <li><Link to="/">My shows</Link></li>
+            <li><Link to="/add">Add a show</Link></li>
+            <li><Link to="/profile">Profile</Link></li>
+            <li><button className="secondary" onClick={handleLogout}>Logout</button></li>
+          </ul>
+        </nav>
+        <Routes>
+          <Route path="/" element={<Watchlist shows={shows} />} />
+          <Route path="/add" element={<AddShowForm token={token} onAdded={handleLoadWatchlist} />} />
+          <Route path="/profile" element={<Profile token={token} />} />
+          <Route path="/shows/:id" element={<ShowPage shows={shows} token={token} onSaved={handleLoadWatchlist} />} />
+        </Routes>
     </div>
   );
 }
