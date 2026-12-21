@@ -313,6 +313,19 @@ def delete_user(current_user: models.User = Depends(get_current_active_user),db:
     return {"message":"user deleted"}
 
 
+@app.delete("/watchlist/{series_id}")
+def delete_from_watchlist(series_id: int, db: db_dependency, current_user: models.User = Depends(get_current_active_user)):
+    watch_status = db.query(models.WatchStatus).filter(
+        models.WatchStatus.user_id == current_user.id,
+        models.WatchStatus.seriesId == series_id
+    ).first()
+    if watch_status is None:
+        raise HTTPException(status_code=404, detail="Show not in your watchlist")
+    db.delete(watch_status)
+    db.commit()
+    return {"message": "show removed from watchlist"}
+
+
 @app.post("/ask", response_model=AskResponse)
 def ask_question(question_form:AskRequest, current_user: models.User = Depends(get_current_active_user)):
     question = question_form.question

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { type WatchlistItem } from "./Watchlist";
 
 type Props = {
@@ -13,6 +14,7 @@ function EditShowForm({ show, token, onSaved }: Props) {
   const [season, setSeason] = useState(show.lastSeason ?? 1);
   const [episode, setEpisode] = useState(show.lastEpisode ?? 1);
   const [comment, setComment] = useState(show.seriesComment ?? "");
+  const navigate = useNavigate();
 
   async function handleSave() {
     const res = await fetch("http://localhost:8000/series", {
@@ -36,6 +38,23 @@ function EditShowForm({ show, token, onSaved }: Props) {
       return;
     }
     alert("Saved");
+    onSaved();
+  }
+
+  async function handleDelete() {
+    if (!confirm(`Remove ${show.seriesName} from your watchlist?`)) {
+      return;
+    }
+    const res = await fetch(`http://localhost:8000/watchlist/${show.seriesId}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const data = await res.json();
+      alert(JSON.stringify(data.detail));
+      return;
+    }
+    navigate("/");
     onSaved();
   }
 
@@ -63,6 +82,7 @@ function EditShowForm({ show, token, onSaved }: Props) {
         <input value={comment} onChange={(e) => setComment(e.target.value)} />
       </label>
       <button onClick={handleSave}>Save</button>
+      <button className="delete-button" onClick={handleDelete}>Delete</button>
     </div>
   );
 }
