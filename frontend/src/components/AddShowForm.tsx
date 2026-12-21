@@ -60,11 +60,11 @@ function AddShowForm({ token, onAdded }: Props) {
       </label>
       <label>
         Last season watched
-        <input type="number" value={season} onChange={(e) => setSeason(Number(e.target.value))} />
+        <input type="number" min={0} value={season} onChange={(e) => setSeason(Math.max(0, Number(e.target.value)))} />
       </label>
       <label>
         Last episode watched
-        <input type="number" value={episode} onChange={(e) => setEpisode(Number(e.target.value))} />
+        <input type="number" min={0} value={episode} onChange={(e) => setEpisode(Math.max(0, Number(e.target.value)))} />
       </label>
       <label>
         Comment

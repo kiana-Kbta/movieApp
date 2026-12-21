@@ -134,8 +134,8 @@ class SeriesBase(BaseModel):
     title: str
     score: float = Field(ge=0, le=10)
     finished: bool
-    lastSeasonWatched: int
-    lastEpisodeWatched: int
+    lastSeasonWatched: int = Field(ge=0)
+    lastEpisodeWatched: int = Field(ge=0)
     comment: str
 
 
