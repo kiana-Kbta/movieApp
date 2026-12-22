@@ -16,12 +16,16 @@ def search_titles(query, limit=50):
         "format": "json",
     }
 
-    response = requests.get(API_URL, params=params, headers=HEADERS)
-    response.raise_for_status()
-    data = response.json()
-    #get titles of the pages returned
-    search_results = data["query"]["search"]
-    return [item["title"] for item in search_results]
+    #sometimes the reply has no "query" in it, so try up to 3 times
+    for attempt in range(3):
+        response = requests.get(API_URL, params=params, headers=HEADERS, timeout=15)
+        response.raise_for_status()
+        data = response.json()
+        if "query" in data:
+            return [item["title"] for item in data["query"]["search"]]
+        time.sleep(2)
+
+    raise RuntimeError(f"Wikipedia search failed: {data}")
 
 
 def has_episodes_section(title):
@@ -44,23 +48,35 @@ def has_episodes_section(title):
 
 
 def search_season_pages(show_name):
+    name = re.escape(show_name)
+
     #1. separate season pages, e.g. "The Umbrella Academy season 2"
     titles = search_titles(f"{show_name} season")
-    #keep only titles that are exactly "<show name> season <number>", with an optional "The" in front
-    #re.escape makes characters like "." or "?" in a show name count as plain text
-    pattern = rf"(the )?{re.escape(show_name)} season \d+"
-    matches = [t for t in titles if re.fullmatch(pattern, t, re.IGNORECASE)]
-    if matches:
-        return matches
+    season_pages = [t for t in titles if re.fullmatch(rf"(the )?{name} season \d+", t, re.IGNORECASE)]
 
-    #2. no season pages, use the main article if it lists the episodes
+    #2. the "List of <show> episodes" page, which can hold seasons without their own page
+    titles = search_titles(f"list of {show_name} episodes", limit=10)
+    list_pages = [t for t in titles if re.fullmatch(rf"list of (the )?{name} episodes", t, re.IGNORECASE)]
+
+    if season_pages or list_pages:
+        return season_pages + list_pages[:1]
+
+    #3. no season pages, use the main article if it lists the episodes
     #only check the top few results
     for title in search_titles(show_name, limit=5):
         if has_episodes_section(title):
             return [title]
 
-    #3. nothing found
+    #4. nothing found
     return []
+
+def season_from_heading(text):
+    #"Season 1 (2014)" or "Series 1 (2016)" -> 1
+    match = re.search(r"(?:season|series)\s+(\d+)", text, re.IGNORECASE)
+    if match:
+        return int(match.group(1))
+    #no number, e.g. "Special (2016)": keep the text
+    return text
 
 def get_page_content(titles, show_name):
     episodes_array = []
@@ -99,7 +115,7 @@ def get_page_content(titles, show_name):
                 if heading.get_text(strip=True)=="Episodes":
                     new_season_number=1
                 else:
-                    new_season_number=heading.get_text(strip=True)
+                    new_season_number=season_from_heading(heading.get_text().strip())
                     if new_season_number!=old_season_number:
                         old_season_number=new_season_number
                         episode_num=1

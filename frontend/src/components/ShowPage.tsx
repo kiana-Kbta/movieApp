@@ -1,4 +1,5 @@
 import { useParams } from "react-router";
+import AskBox from "./AskBox";
 import EditShowForm from "./EditShowForm";
 import TvmazeCredit from "./TvmazeCredit";
 import { type WatchlistItem } from "./Watchlist";
@@ -25,6 +26,7 @@ function ShowPage({ shows, token, onSaved }: Props) {
         </div>
         <EditShowForm show={show} token={token} onSaved={onSaved} />
       </div>
+      <AskBox showName={show.seriesName} token={token} />
       <TvmazeCredit />
     </>
   );
