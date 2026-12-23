@@ -4,7 +4,7 @@ import requests
 import time
 
 API_URL = "https://en.wikipedia.org/w/api.php"
-HEADERS = {"User-Agent": "movieApp-project/0.1 (https://github.com/kiana-Kbta/movieApp)"}
+HEADERS = {"User-Agent": "movieApp-project/0.1"}
 
 
 def search_titles(query, limit=50):

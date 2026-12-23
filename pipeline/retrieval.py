@@ -2,7 +2,8 @@ from sentence_transformers import SentenceTransformer
 import numpy as np
 import re
 import chromadb
-from pipeline.wiki_search import get_show_content
+from pipeline.wiki_search import search_season_pages, get_page_content
+from pipeline.page_finder import find_missing_episodes
 from rank_bm25 import BM25Okapi
 
 # One BM25 index per show, built the first time that show is searched.
@@ -74,7 +75,9 @@ def store_chunks(records, embeddings):
 
 
 def ingest_show(show):
-    episodes = get_show_content(show)
+    pages = search_season_pages(show)
+    episodes = get_page_content(pages, show)
+    episodes += find_missing_episodes(show, pages, episodes)
     if not episodes:
         return False
 
