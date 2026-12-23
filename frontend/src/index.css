@@ -50,6 +50,22 @@ footer {
   border-color: #c62828;
 }
 
+.auth-form {
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.no-poster {
+  aspect-ratio: 210 / 295;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background-color: var(--pico-muted-border-color);
+  color: var(--pico-muted-color);
+  font-size: 3rem;
+}
+
 @media (max-width: 600px) {
   .show-page {
     grid-template-columns: 1fr;

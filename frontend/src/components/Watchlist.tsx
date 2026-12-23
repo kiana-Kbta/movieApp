@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import Poster from "./Poster";
 import TvmazeCredit from "./TvmazeCredit";
 
 export type WatchlistItem = {
@@ -23,7 +24,7 @@ function Watchlist({ shows }: Props) {
         {shows.map((show) => (
           <li key={show.seriesId}>
             <Link to={`/shows/${show.seriesId}`}>
-              {show.imageUrl && <img src={show.imageUrl} alt={show.seriesName} />}
+              <Poster name={show.seriesName} imageUrl={show.imageUrl} />
               <strong>{show.seriesName}</strong>
             </Link>
             <br />

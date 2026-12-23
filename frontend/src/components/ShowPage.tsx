@@ -1,6 +1,7 @@
 import { useParams } from "react-router";
 import AskBox from "./AskBox";
 import EditShowForm from "./EditShowForm";
+import Poster from "./Poster";
 import TvmazeCredit from "./TvmazeCredit";
 import { type WatchlistItem } from "./Watchlist";
 
@@ -22,7 +23,7 @@ function ShowPage({ shows, token, onSaved }: Props) {
     <>
       <div className="show-page">
         <div>
-          {show.imageUrl && <img src={show.imageUrl} alt={show.seriesName} />}
+          <Poster name={show.seriesName} imageUrl={show.imageUrl} />
         </div>
         <EditShowForm show={show} token={token} onSaved={onSaved} />
       </div>

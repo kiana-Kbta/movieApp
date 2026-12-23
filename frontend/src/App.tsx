@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Route, Routes } from "react-router";
 import LoginForm from "./components/LoginForm";
+import RegisterForm from "./components/RegisterForm";
 import AddShowForm from "./components/AddShowForm";
 import Profile from "./components/Profile";
 import ShowPage from "./components/ShowPage";
@@ -42,7 +43,20 @@ async function handleLoadWatchlist() {
         return (
             <div className="container">
                 <h1>Watch Companion</h1>
-                <LoginForm onLogin={handleLogin} />
+                <Routes>
+                    <Route path="/register" element={
+                        <>
+                            <RegisterForm />
+                            <p>Already have an account? <Link to="/">Log in</Link></p>
+                        </>
+                    } />
+                    <Route path="*" element={
+                        <>
+                            <LoginForm onLogin={handleLogin} />
+                            <p>New here? <Link to="/register">Create an account</Link></p>
+                        </>
+                    } />
+                </Routes>
             </div>
         );
     }

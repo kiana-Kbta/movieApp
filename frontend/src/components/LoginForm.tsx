@@ -22,7 +22,8 @@ import { useState } from "react";
     }
 
     return (
-      <div>
+      <div className="auth-form">
+        <h2>Log in</h2>
         <input placeholder="email" value={email} onChange={(e) =>
   setEmail(e.target.value)} />
         <input placeholder="password" type="password" value={password}
