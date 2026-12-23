@@ -15,7 +15,7 @@ class Series(Base):
 class User(Base):
     __tablename__ = "user"
     id = Column(Integer, primary_key=True)
-    name = Column(String,index=True,nullable=False)
+    username = Column(String,index=True,nullable=False,unique=True)
     role = Column(String,index=True,nullable=False,default="user")
     hashedPassword = Column(String,nullable=False)
     email = Column(String,index=True,nullable=False,unique=True)

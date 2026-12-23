@@ -5,7 +5,7 @@ type Props = {
 };
 
 function Profile({ token }: Props) {
-  const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
 
   useEffect(() => {
@@ -18,7 +18,7 @@ function Profile({ token }: Props) {
         alert(data.detail);
         return;
       }
-      setName(data.name);
+      setUsername(data.username);
       setEmail(data.email);
     }
     loadProfile();
@@ -31,7 +31,7 @@ function Profile({ token }: Props) {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ name, email }),
+      body: JSON.stringify({ username, email }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -44,7 +44,7 @@ function Profile({ token }: Props) {
   return (
     <div>
       <h2>Profile</h2>
-      <input placeholder="name" value={name} onChange={(e) => setName(e.target.value)} />
+      <input placeholder="username" value={username} onChange={(e) => setUsername(e.target.value)} />
       <input placeholder="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       <button onClick={handleSave}>Save</button>
     </div>

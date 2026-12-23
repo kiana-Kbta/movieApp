@@ -1,6 +1,5 @@
 import os
 from datetime import datetime,timedelta
-from os import name
 from typing import List, Annotated, Optional
 from pipeline.answer import ask
 from pipeline.posters import get_poster_url
@@ -106,14 +105,14 @@ def get_current_active_user(current_user: models.User = Depends(get_current_user
 
 #pydantic classes
 class UserCreate(BaseModel):
-    name: str
+    username: str
     password: str
     email: str
 
 
 class UserResponse(BaseModel):
     id: int
-    name: str
+    username: str
     email: str
     role: str
     isActive: bool
@@ -126,7 +125,7 @@ class UserLogin(BaseModel):
     password: str
 
 class UserUpdate(BaseModel):
-    name: Optional[str] = None
+    username: Optional[str] = None
     email: Optional[str] = None
 
 
@@ -202,7 +201,7 @@ def verify_token_endpoint(current_user: models.User = Depends(get_current_active
         "user":{
             "id":current_user.id,
             "email":current_user.email,
-            "name": current_user.name,
+            "username": current_user.username,
             "role":current_user.role
         }
     }
@@ -258,13 +257,15 @@ def create_series(series: SeriesBase, db: db_dependency,db_user: models.User = D
 def create_user(user: UserCreate, db: db_dependency):
     if db.query(models.User).filter(models.User.email == user.email).first():
         raise HTTPException(status_code=400, detail="Email already registered")
+    if db.query(models.User).filter(models.User.username == user.username).first():
+        raise HTTPException(status_code=400, detail="Username already taken")
 
     #create new user
     hashed_password=get_password_hash(user.password)
     db_user=models.User(
         email=user.email,
         hashedPassword=hashed_password,
-        name=user.name,
+        username=user.username,
 
     )
     db.add(db_user)
@@ -297,6 +298,13 @@ def change_profile(changed_user:UserUpdate,current_user: models.User = Depends(g
         ).first()
         if existing is not None:
             raise HTTPException(status_code=400, detail="Email already registered")
+    if changed_user.username is not None:
+        existing = db.query(models.User).filter(
+            models.User.username == changed_user.username,
+            models.User.id != current_user.id,
+        ).first()
+        if existing is not None:
+            raise HTTPException(status_code=400, detail="Username already taken")
     updates = changed_user.model_dump(exclude_unset=True,exclude_none=True)
     for key, value in updates.items():
         setattr(current_user, key, value)

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 
 function RegisterForm() {
-  const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
@@ -11,7 +11,7 @@ function RegisterForm() {
     const res = await fetch("http://localhost:8000/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password }),
+      body: JSON.stringify({ username, email, password }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -25,10 +25,10 @@ function RegisterForm() {
   return (
     <div className="auth-form">
       <h2>Create an account</h2>
-      <input placeholder="name" value={name} onChange={(e) => setName(e.target.value)} />
+      <input placeholder="username" value={username} onChange={(e) => setUsername(e.target.value)} />
       <input placeholder="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       <input placeholder="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-      <button onClick={handleRegister} disabled={!name || !email || !password}>Register</button>
+      <button onClick={handleRegister} disabled={!username || !email || !password}>Register</button>
     </div>
   );
 }
