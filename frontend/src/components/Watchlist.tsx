@@ -15,15 +15,16 @@ export type WatchlistItem = {
 
 type Props = {
   shows: WatchlistItem[];
+  basePath?: string;
 };
 
-function Watchlist({ shows }: Props) {
+function Watchlist({ shows, basePath = "/shows" }: Props) {
   return (
     <>
       <ul className="shows">
         {shows.map((show) => (
           <li key={show.seriesId}>
-            <Link to={`/shows/${show.seriesId}`}>
+            <Link to={`${basePath}/${show.seriesId}`} state={{ show }}>
               <Poster name={show.seriesName} imageUrl={show.imageUrl} />
               <strong>{show.seriesName}</strong>
             </Link>

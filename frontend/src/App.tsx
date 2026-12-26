@@ -4,6 +4,9 @@ import LoginForm from "./components/LoginForm";
 import RegisterForm from "./components/RegisterForm";
 import AddShowForm from "./components/AddShowForm";
 import Profile from "./components/Profile";
+import FindPeople from "./components/FindPeople";
+import PersonPage from "./components/PersonPage";
+import PersonShowPage from "./components/PersonShowPage";
 import ShowPage from "./components/ShowPage";
 import Watchlist, { type WatchlistItem } from "./components/Watchlist";
 
@@ -69,6 +72,7 @@ async function handleLoadWatchlist() {
           <ul>
             <li><Link to="/">My shows</Link></li>
             <li><Link to="/add">Add a show</Link></li>
+            <li><Link to="/people">Find people</Link></li>
             <li><Link to="/profile">Profile</Link></li>
             <li><button className="secondary" onClick={handleLogout}>Logout</button></li>
           </ul>
@@ -76,6 +80,9 @@ async function handleLoadWatchlist() {
         <Routes>
           <Route path="/" element={<Watchlist shows={shows} />} />
           <Route path="/add" element={<AddShowForm token={token} onAdded={handleLoadWatchlist} />} />
+          <Route path="/people" element={<FindPeople token={token} />} />
+          <Route path="/people/:id" element={<PersonPage token={token} />} />
+          <Route path="/people/:id/shows/:seriesId" element={<PersonShowPage />} />
           <Route path="/profile" element={<Profile token={token} />} />
           <Route path="/shows/:id" element={<ShowPage shows={shows} token={token} onSaved={handleLoadWatchlist} />} />
         </Routes>

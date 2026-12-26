@@ -21,6 +21,7 @@ class User(Base):
     email = Column(String,index=True,nullable=False,unique=True)
     watch_statuses=relationship("WatchStatus",back_populates="user",cascade="all, delete-orphan")
     isActive = Column(Boolean,default=True)
+    isPublic = Column(Boolean,default=False,nullable=False)
 
 class WatchStatus(Base):
     __tablename__ = "watchStatus"

@@ -7,6 +7,7 @@ type Props = {
 function Profile({ token }: Props) {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
+  const [isPublic, setIsPublic] = useState(false);
 
   useEffect(() => {
     async function loadProfile() {
@@ -20,6 +21,7 @@ function Profile({ token }: Props) {
       }
       setUsername(data.username);
       setEmail(data.email);
+      setIsPublic(data.isPublic);
     }
     loadProfile();
   }, [token]);
@@ -31,7 +33,7 @@ function Profile({ token }: Props) {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ username, email }),
+      body: JSON.stringify({ username, email, isPublic }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -46,6 +48,10 @@ function Profile({ token }: Props) {
       <h2>Profile</h2>
       <input placeholder="username" value={username} onChange={(e) => setUsername(e.target.value)} />
       <input placeholder="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <label>
+        <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
+        Let other users see my watchlist, scores and comments
+      </label>
       <button onClick={handleSave}>Save</button>
     </div>
   );

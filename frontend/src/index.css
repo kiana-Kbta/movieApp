@@ -33,10 +33,46 @@ footer {
   color: var(--pico-muted-color);
 }
 
+.people {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.people a {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--pico-muted-border-color);
+  border-radius: 8px;
+  color: var(--pico-color);
+  text-decoration: none;
+}
+
+.people a:hover {
+  border-color: var(--pico-primary);
+}
+
+.avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background-color: var(--pico-primary-background);
+  color: var(--pico-primary-inverse);
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
 .show-page {
   display: grid;
   grid-template-columns: 280px 1fr;
   gap: 2rem;
+}
+
+.comment {
+  overflow-wrap: anywhere;
 }
 
 .show-page img {

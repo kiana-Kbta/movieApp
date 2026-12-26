@@ -116,6 +116,7 @@ class UserResponse(BaseModel):
     email: str
     role: str
     isActive: bool
+    isPublic: bool
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -127,6 +128,14 @@ class UserLogin(BaseModel):
 class UserUpdate(BaseModel):
     username: Optional[str] = None
     email: Optional[str] = None
+    isPublic: Optional[bool] = None
+
+
+class PublicUser(BaseModel):
+    id: int
+    username: str
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class SeriesBase(BaseModel):
@@ -187,6 +196,26 @@ def get_watchlist(user: models.User = Depends(get_current_active_user)):
         )
         for status in user.watch_statuses
     ]
+
+
+@app.get("/users", response_model=list[PublicUser])
+def search_users(search: str, db: db_dependency, current_user: models.User = Depends(get_current_active_user)):
+    return db.query(models.User).filter(
+        models.User.isPublic,
+        models.User.id != current_user.id,
+        models.User.username.istartswith(search, autoescape=True),
+    ).limit(20).all()
+
+
+@app.get("/users/{user_id}/watchlist", response_model=list[WatchlistItem])
+def get_user_watchlist(user_id: int, db: db_dependency, current_user: models.User = Depends(get_current_active_user)):
+    user = db.query(models.User).filter(
+        models.User.id == user_id,
+        models.User.isPublic,
+    ).first()
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    return get_watchlist(user)
 
 
 
