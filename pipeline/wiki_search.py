@@ -2,9 +2,23 @@ import re
 from bs4 import BeautifulSoup
 import requests
 import time
+from config import WIKI_CONTACT
 
 API_URL = "https://en.wikipedia.org/w/api.php"
-HEADERS = {"User-Agent": "movieApp-project/0.1"}
+HEADERS = {"User-Agent": f"movieApp-project/0.1 ({WIKI_CONTACT})" if WIKI_CONTACT else "movieApp-project/0.1"}
+
+
+def wiki_get(params):
+    for attempt in range(3):
+        response = requests.get(API_URL, params=params, headers=HEADERS, timeout=15)
+        if response.status_code != 429:
+            break
+        #too many requests: wait as long as Wikipedia asks, or 10 seconds
+        wait = response.headers.get("Retry-After", "")
+        time.sleep(int(wait) if wait.isdigit() else 10)
+    response.raise_for_status()
+    time.sleep(0.5)   #small pause so we don't send requests too fast
+    return response.json()
 
 
 def search_titles(query, limit=50):
@@ -18,9 +32,7 @@ def search_titles(query, limit=50):
 
     #sometimes the reply has no "query" in it, so try up to 3 times
     for attempt in range(3):
-        response = requests.get(API_URL, params=params, headers=HEADERS, timeout=15)
-        response.raise_for_status()
-        data = response.json()
+        data = wiki_get(params)
         if "query" in data:
             return [item["title"] for item in data["query"]["search"]]
         time.sleep(2)
@@ -37,9 +49,7 @@ def has_episodes_section(title):
         "format": "json",
     }
 
-    response = requests.get(API_URL, params=params, headers=HEADERS)
-    response.raise_for_status()
-    data = response.json()
+    data = wiki_get(params)
     #pages that don't exist come back with "error" instead of "parse"
     if "parse" not in data:
         return False
@@ -94,9 +104,7 @@ def get_page_content(titles, show_name):
             "format":"json"
         }
 
-        response = requests.get(API_URL, params=params, headers=HEADERS)
-        response.raise_for_status()
-        data=response.json()
+        data = wiki_get(params)
 
         # 2. Parse the HTML content using Beautiful Soup
 

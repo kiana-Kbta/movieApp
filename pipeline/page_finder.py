@@ -1,8 +1,7 @@
 import re
 from bs4 import BeautifulSoup
 import ollama
-import requests
-from pipeline.wiki_search import API_URL, HEADERS, search_titles, get_page_content
+from pipeline.wiki_search import wiki_get, search_titles, get_page_content
 
 MODEL = "llama3.2"
 
@@ -20,9 +19,7 @@ def get_page_links(title):
         "redirects": 1,
         "format": "json",
     }
-    response = requests.get(API_URL, params=params, headers=HEADERS, timeout=15)
-    response.raise_for_status()
-    data = response.json()
+    data = wiki_get(params)
     if "parse" not in data:
         return []
     #ns 0 = normal articles, "exists" = the page is really there
@@ -43,9 +40,7 @@ def find_candidate_links(show_name, pages, limit=12):
 
 def read_page(title):
     params = {"action": "parse", "page": title, "prop": "text", "redirects": 1, "format": "json"}
-    response = requests.get(API_URL, params=params, headers=HEADERS, timeout=15)
-    response.raise_for_status()
-    data = response.json()
+    data = wiki_get(params)
     if "parse" not in data:
         return None
     soup = BeautifulSoup(data["parse"]["text"]["*"], "html.parser")
