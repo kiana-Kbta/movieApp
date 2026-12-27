@@ -1,19 +1,37 @@
 # Watch Companion
 
-A TV-show companion app. Keep a watchlist of the shows you're watching, and ask questions about a show
-("who did X in season 1?") that are answered **only from episode summaries**, with
-the episodes it used cited.
+A TV-show companion app. Keep a watchlist, see what other people are watching, and ask
+questions about a show. Answers are based on episode summaries, and the app lists the
+episodes it searched.
 
 ## Features
 
-- **Accounts**: register and log in with JWT authentication
-- **Watchlist**: add shows with your score, last season/episode watched, and a comment
-- **Q&A about a show (RAG)**:
-  - Episode summaries are pulled from Wikipedia season pages the first time you ask about a show
-  - Hybrid search: BM25 keyword search + sentence embeddings, combined with Reciprocal Rank Fusion
-  - Answers come from a local LLM (Ollama, `llama3.2`), which says "I don't know" when the summaries don't contain the answer
-  - A small eval set: hybrid search raised the score from 15/20 to 18/20
-- **React frontend**: log in, view your watchlist, add shows
+- **Accounts**: register and log in with JWT authentication, edit your profile
+- **Watchlist**: search for a show, pick it, and save your score, progress and a comment
+- **Find people**: search users by username and view their watchlist. Watchlists are private unless you make yours public
+- **Q&A about a show (RAG)**: ask a question in plain language and get an answer with its source episodes
+
+## How the Q&A works
+
+1. The first time you ask about a show, its episode summaries are downloaded from Wikipedia
+2. The summaries are split into small overlapping chunks and stored in ChromaDB with their embeddings
+3. Each question runs two searches: BM25 for matching words, embeddings for similar meaning
+4. Reciprocal Rank Fusion combines both rankings and keeps the best 3 chunks
+5. A local LLM (`llama3.2`) answers from those chunks, and is told to say "I don't know" if the answer isn't there
+
+## Evaluation
+
+I test the Q&A with 20 questions about two shows, including 3 that the summaries can't answer.
+
+| Search | Score |
+|---|---|
+| Embeddings only | 15/20 |
+| Embeddings + BM25 | 18/20 |
+
+Of the 2 failures, one is a search problem (the right episode wasn't found) and one is
+an LLM problem (the episode was found, but the model still said "I don't know").
+
+Run it with `python -m pipeline.eval`.
 
 ## Tech stack
 
@@ -78,8 +96,13 @@ Open http://localhost:3000.
 | GET / PATCH / DELETE | `/profile` | View, update or delete your account |
 | GET | `/watchlist` | Your shows with progress and score |
 | POST | `/series` | Add a show, or update it if it's already on your list |
+| DELETE | `/watchlist/{series_id}` | Remove a show from your list |
+| GET | `/users?search=` | Find users with a public watchlist |
+| GET | `/users/{user_id}/watchlist` | View a public watchlist |
 | POST | `/ask` | Ask a question about a show |
 
-## Status
+## What I'd improve
 
-Work in progress.
+- Hide spoilers by only searching episodes the user has already watched
+- Store the TVmaze ID, so two shows with the same name aren't mixed up
+- Use a larger eval set with more shows
