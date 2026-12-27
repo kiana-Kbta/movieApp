@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { type WatchlistItem } from "./Watchlist";
+import { cleanNumber } from "../cleanNumber";
 
 type Props = {
   show: WatchlistItem;
@@ -9,10 +10,10 @@ type Props = {
 };
 
 function EditShowForm({ show, token, onSaved }: Props) {
-  const [score, setScore] = useState(show.seriesScore ?? 0);
+  const [score, setScore] = useState(String(show.seriesScore ?? 0));
   const [finished, setFinished] = useState(show.finished);
-  const [season, setSeason] = useState(show.lastSeason ?? 1);
-  const [episode, setEpisode] = useState(show.lastEpisode ?? 1);
+  const [season, setSeason] = useState(String(show.lastSeason ?? 1));
+  const [episode, setEpisode] = useState(String(show.lastEpisode ?? 1));
   const [comment, setComment] = useState(show.seriesComment ?? "");
   const navigate = useNavigate();
 
@@ -25,10 +26,10 @@ function EditShowForm({ show, token, onSaved }: Props) {
       },
       body: JSON.stringify({
         title: show.seriesName,
-        score,
+        score: Number(score),
         finished,
-        lastSeasonWatched: season,
-        lastEpisodeWatched: episode,
+        lastSeasonWatched: Number(season),
+        lastEpisodeWatched: Number(episode),
         comment,
       }),
     });
@@ -63,15 +64,15 @@ function EditShowForm({ show, token, onSaved }: Props) {
       <h2>{show.seriesName}</h2>
       <label>
         Score
-        <input type="number" min={0} max={10} value={score} onChange={(e) => setScore(Math.min(10, Math.max(0, Number(e.target.value))))} />
+        <input type="number" min={0} max={10} value={score} onChange={(e) => setScore(cleanNumber(e.target.value, 10))} />
       </label>
       <label>
         Last season watched
-        <input type="number" min={0} value={season} onChange={(e) => setSeason(Math.max(0, Number(e.target.value)))} />
+        <input type="number" min={0} value={season} onChange={(e) => setSeason(cleanNumber(e.target.value))} />
       </label>
       <label>
         Last episode watched
-        <input type="number" min={0} value={episode} onChange={(e) => setEpisode(Math.max(0, Number(e.target.value)))} />
+        <input type="number" min={0} value={episode} onChange={(e) => setEpisode(cleanNumber(e.target.value))} />
       </label>
       <label>
         <input type="checkbox" checked={finished} onChange={(e) => setFinished(e.target.checked)} />

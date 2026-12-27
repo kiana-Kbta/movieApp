@@ -79,7 +79,7 @@ async function handleLoadWatchlist() {
         </nav>
         <Routes>
           <Route path="/" element={<Watchlist shows={shows} />} />
-          <Route path="/add" element={<AddShowForm token={token} onAdded={handleLoadWatchlist} />} />
+          <Route path="/add" element={<AddShowForm shows={shows} token={token} onAdded={handleLoadWatchlist} />} />
           <Route path="/people" element={<FindPeople token={token} />} />
           <Route path="/people/:id" element={<PersonPage token={token} />} />
           <Route path="/people/:id/shows/:seriesId" element={<PersonShowPage />} />

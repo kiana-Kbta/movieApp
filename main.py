@@ -8,6 +8,7 @@ from starlette import status
 
 import models
 from database import SessionLocal,engine, get_db
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
@@ -239,7 +240,7 @@ def verify_token_endpoint(current_user: models.User = Depends(get_current_active
 @app.post("/series")
 def create_series(series: SeriesBase, db: db_dependency,db_user: models.User = Depends(get_current_active_user)):
     #add show to database if it does not exist
-    existing_show = db.query(models.Series).filter(models.Series.seriesName == series.title).first()
+    existing_show = db.query(models.Series).filter(func.lower(models.Series.seriesName) == series.title.lower()).first()
     if existing_show is None:
         db_series = models.Series(
             seriesName=series.title,

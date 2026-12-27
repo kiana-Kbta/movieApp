@@ -65,6 +65,23 @@ footer {
   text-transform: uppercase;
 }
 
+.results {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.results button {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  text-align: left;
+}
+
+.results img {
+  width: 3rem;
+  border-radius: 4px;
+}
+
 .show-page {
   display: grid;
   grid-template-columns: 280px 1fr;
